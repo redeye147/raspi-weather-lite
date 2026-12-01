@@ -5,6 +5,11 @@ OWNER="$(stat -c %U "$REPO" 2>/dev/null || echo pi)"
 OWNER_HOME="$(getent passwd "$OWNER" | cut -d: -f6)"
 [ -n "$OWNER_HOME" ] || OWNER_HOME="/home/$OWNER"
 
+# 音は使わない（SDL の音の出力をダミーにする。どのモードでも）。
+# X11 のデスクトップで設定していなかったとき、ALSA の "underrun occurred" の警告が毎秒数行 syslog などに出て、
+# 数週間でディスクを圧迫し、SD への書き込みも増えた（2026-12-02）。クリック音は kiosk_input.sh が aplay で別に鳴らすので影響しない
+export SDL_AUDIODRIVER=dummy
+
 # Display mode auto-detection:
 #   lightdm active  -> Pi OS Desktop (X11)
 #   X11 socket exists -> X11 (fallback)
@@ -37,7 +42,6 @@ elif [ -S /tmp/.X11-unix/X0 ]; then
 else
     # Pi OS Lite: KMS/DRM 直接描画
     export SDL_VIDEODRIVER=kmsdrm
-    export SDL_AUDIODRIVER=dummy
     printf "\033[?25l" > /dev/tty1 2>/dev/null
 fi
 

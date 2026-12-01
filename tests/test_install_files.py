@@ -262,3 +262,11 @@ def test_start_sh_and_update_sh_are_executable_in_git():
                          capture_output=True, text=True, check=True).stdout.split("\n")
     modes = {l.split("\t")[1]: l.split()[0] for l in out if l.strip()}
     assert modes == {"start.sh": "100755", "update.sh": "100755"}, modes
+
+
+def test_start_sh_uses_dummy_audio_in_every_display_mode():
+    """音は使わないので、X11 でも kmsdrm でも SDL の音の出力はダミー（ALSA の underrun 警告でログが膨らむのを防ぐ）"""
+    s = _read("start.sh")
+    i = s.index("export SDL_AUDIODRIVER=dummy")
+    assert i < s.index("systemctl get-default")                    # モードの分岐より前（全モードで効く）
+    assert s.count("SDL_AUDIODRIVER") == 1
