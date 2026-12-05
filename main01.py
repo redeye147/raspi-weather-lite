@@ -177,6 +177,7 @@ def main():
     _show_aviation_band = SHOW_AVIATION_BAND
     _show_runway = True             # 風の矢印の下に滑走路を描く（config.json に "show_runway": false で止める）
     _table_layout = "fixed"         # 今日の天気の表の形（config.json の "table_layout"。table_cols.LAYOUTS）
+    _day_start = 6                  # 表を今日の 06 時始まりにする時刻（config.json の "day_start_hour"。5 か 6）
     try:
         _cfg = _json.load(open(_cfg_path))
         _default_airport = _cfg.get("airport", "centrair")
@@ -184,6 +185,7 @@ def main():
         _show_aviation_band = bool(_cfg.get("show_aviation_band", SHOW_AVIATION_BAND))
         _show_runway = bool(_cfg.get("show_runway", True))
         _table_layout = _cfg.get("table_layout", "fixed")
+        _day_start = int(_cfg.get("day_start_hour", 6))
     except Exception:
         pass
 
@@ -393,6 +395,7 @@ def main():
     now_ts = time.time()
     import utils as _utils
     _utils.TABLE_LAYOUT = _table_layout if _table_layout in table_cols.LAYOUTS else "fixed"
+    _utils.DAY_START_HOUR = _day_start if _day_start in _utils.DAY_START_HOURS else 6
     table_start = get_target_datetimes()[0].strftime("%Y-%m-%dT%H")
     _snap0 = load_snapshot()
     if _snap0 and _snap0.get("table_layout", "fixed") != _utils.TABLE_LAYOUT:

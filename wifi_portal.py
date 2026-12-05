@@ -208,6 +208,10 @@ HTML = """<!DOCTYPE html>
     <option value="insert">今を割り込ませる（6〜24時は朝6時から、0〜6時は前日18時から。今の時間帯の右に「今」）</option>
     <option value="now">今から並べる（今・今の時間帯の残り・その先）</option>
   </select>
+  <select id="day-start">
+    <option value="6">朝 6 時に今日の表に切り替える（初期値）</option>
+    <option value="5">朝 5 時に今日の表に切り替える（夜勤の現場：5 時に今夜の天気が見える。5 時台は「今」の列なし）</option>
+  </select>
   <button id="layout-btn" onclick="saveLayout()">表の形を保存（表示プログラムを再起動）</button>
   <p id="layout-msg" class="msg"></p>
 </div>
@@ -304,6 +308,7 @@ async function init() {
     }
     if (st.airport) document.getElementById('airport').value = st.airport;
     if (st.table_layout) document.getElementById('layout').value = st.table_layout;
+    if (st.day_start_hour) document.getElementById('day-start').value = String(st.day_start_hour);
     if (st.now_view) document.getElementById('now-view').value = st.now_view;
     if (st.hostname) {
       // 子機はどの現場でも共通の呼び名 tenki.local で開く（同じ WiFi に親が何台もいるときは、この Pi の名前で）
@@ -350,7 +355,8 @@ async function saveLayout() {
   const btn = document.getElementById('layout-btn');
   btn.disabled = true;
   try {
-    const r = await post('/save-layout', {table_layout: document.getElementById('layout').value});
+    const r = await post('/save-layout', {table_layout: document.getElementById('layout').value,
+                                          day_start_hour: +document.getElementById('day-start').value});
     setMsg('layout-msg', r.text, r.ok);
   } catch(e) {
     setMsg('layout-msg', 'エラー: ' + e, false);
@@ -1094,6 +1100,7 @@ def status():
         "admin": bool(session.get("admin")),
         "airport": cfg.get("airport", "centrair"),
         "table_layout": cfg.get("table_layout", "fixed"),
+        "day_start_hour": cfg.get("day_start_hour", 6),
         "now_view": _now_view(cfg),
         "hostname": _hostname(),
     }))
@@ -1402,7 +1409,13 @@ def save_layout():
     layout = str(data.get("table_layout", "fixed")).strip()
     if layout not in ("fixed", "insert", "now"):
         return "表の形が正しくありません", 400
-    _save_config({"table_layout": layout})
+    try:
+        day_start = int(data.get("day_start_hour", 6))
+    except (TypeError, ValueError):
+        day_start = -1
+    if day_start not in (5, 6):
+        return "切り替えの時刻が正しくありません（5 か 6）", 400
+    _save_config({"table_layout": layout, "day_start_hour": day_start})
     subprocess.Popen(["bash", "-c", "sleep 2 && systemctl restart main01"])
     return "表の形を変更しました。数十秒で画面が切り替わります。"
 

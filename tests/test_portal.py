@@ -171,7 +171,10 @@ def test_save_layout(client, monkeypatch):
     monkeypatch.setattr(wp, "_save_config", lambda u: saved.update(u))
     monkeypatch.setattr(wp.subprocess, "Popen", lambda cmd, *a, **k: cmds.append(cmd))
     r = client.post("/save-layout", json={"table_layout": "insert"})
-    assert r.status_code == 200 and saved == {"table_layout": "insert"} and "restart main01" in cmds[0][-1]
+    assert r.status_code == 200 and saved == {"table_layout": "insert", "day_start_hour": 6} and "restart main01" in cmds[0][-1]
+    r = client.post("/save-layout", json={"table_layout": "fixed", "day_start_hour": 5})
+    assert r.status_code == 200 and saved["day_start_hour"] == 5
+    assert client.post("/save-layout", json={"table_layout": "fixed", "day_start_hour": 4}).status_code == 400
     assert client.post("/save-layout", json={"table_layout": "x"}).status_code == 400
 
 

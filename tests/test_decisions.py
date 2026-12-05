@@ -334,3 +334,20 @@ def test_retry_delays_and_fetch_error_bar():
     assert show_fetch_error(False, t - 3600, t) is False          # 1 時間前の予報なら出さない
     assert show_fetch_error(False, t - 2 * 3600, t) is True       # 2 時間以上なら出す
     assert show_fetch_error(False, None, t) is True               # いつの予報か分からなければ出す
+
+
+def test_day_start_hour_5_switches_table_at_5am():
+    """夜勤の現場：切り替えの時刻を 5 にすると、5:00 から今日の 06 時始まり（今夜の天気が見える）。6 は今までどおり"""
+    import datetime as _d
+    import utils
+    from utils import JST
+    at = lambda h, m=0: _d.datetime(2026, 12, 5, h, m, tzinfo=JST)
+    for layout in ("fixed", "insert"):
+        six = utils.get_target_datetimes(at(5, 10), layout, day_start=6)[0]
+        five = utils.get_target_datetimes(at(5, 10), layout, day_start=5)[0]
+        assert five == at(6) and six < at(0)                          # 5 時切り替え：今日の 06 時から
+        assert utils.get_target_datetimes(at(4, 59), layout, day_start=5)[0] < at(0)
+        assert utils.get_target_datetimes(at(6, 0), layout, day_start=6)[0] == at(6)
+    cols = utils.get_target_datetimes(at(5, 10), "fixed", day_start=5)
+    assert at(21) in cols and _d.datetime(2026, 12, 6, 3, tzinfo=JST) in cols   # 今夜の 21 時・明け方 3 時が入る
+    assert utils.get_target_datetimes(at(5), "fixed", day_start=7)[0] < at(0)   # 5・6 以外は 6 とみなす

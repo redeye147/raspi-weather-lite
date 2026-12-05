@@ -186,23 +186,29 @@ def get_japanese_weekday(date_obj):
 # 表示対象時間生成
 # =========================
 TABLE_LAYOUT = "fixed"     # 今日の天気の表の形（main01 が config.json の table_layout で設定。table_cols.py）
+# 表を「今日の 06 時始まり」に切り替える時刻（main01 が config.json の day_start_hour で設定。5 か 6）。
+# 夜勤の現場では 5（2026-12-05：5 時に事務所に戻ったとき、今夜の夜勤の天気を見たい）
+DAY_START_HOUR = 6
+DAY_START_HOURS = (5, 6)
 
 
-def get_target_datetimes(now=None, layout=None):
+def get_target_datetimes(now=None, layout=None, day_start=None):
     """今日の天気の表のもとになる 3 時間ごとの時刻（日本時間）。表の形（table_cols.LAYOUTS）ごとに
-      fixed  : 朝 6 時〜翌朝 9 時の 10 個（6 時より前は前の日の 6 時から）。今までの表
-      insert : 6:00〜23:59 は今日の 6 時から、0:00〜5:59 は前の日の 18 時から 9 個（「今」の列を割り込ませる）
-      now    : 今の 3 時間帯の始まりから 12 個（取得から次の取得までたっても 10 列が足りるよう多めに）"""
+      fixed  : 朝 6 時〜翌朝 9 時の 10 個（切り替えの時刻（DAY_START_HOUR。6 か 5）より前は前の日の 6 時から）
+      insert : 切り替えの時刻〜23:59 は今日の 6 時から、0:00〜切り替えの時刻は前の日の 18 時から 9 個
+      now    : 今の 3 時間帯の始まりから 12 個（取得から次の取得までたっても 10 列が足りるよう多めに）
+    day_start（切り替えの時刻）を 5 にすると、5:00 から今日の 06 時始まり（5:00〜5:59 は「今」の列が表の前になるので出ない）"""
     layout = layout or TABLE_LAYOUT
+    day_start = day_start if day_start in DAY_START_HOURS else (DAY_START_HOUR if DAY_START_HOUR in DAY_START_HOURS else 6)
     now = (now or datetime.datetime.now(JST)).astimezone(JST).replace(minute=0, second=0, microsecond=0)
     if layout == "now":
         start, n = now.replace(hour=now.hour // 3 * 3), 12
     elif layout == "insert":
         # 夜勤（0 時から）の人が前の日の夕方からの流れも見られるよう、夜の表は前の日の 18 時から（2026-10-31）
-        start = now.replace(hour=6) if now.hour >= 6 else now.replace(hour=18) - datetime.timedelta(days=1)
+        start = now.replace(hour=6) if now.hour >= day_start else now.replace(hour=18) - datetime.timedelta(days=1)
         n = 9
     else:
-        start, n = now.replace(hour=6) - datetime.timedelta(days=0 if now.hour >= 6 else 1), 10
+        start, n = now.replace(hour=6) - datetime.timedelta(days=0 if now.hour >= day_start else 1), 10
     return [start + datetime.timedelta(hours=3 * i) for i in range(n)]
 
 
