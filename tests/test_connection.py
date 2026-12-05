@@ -19,9 +19,9 @@ def test_ipv4_devices():
 
 @pytest.mark.parametrize("nmcli_out, ip_out, expected", [
     # WiFi のみ
-    ("wlan0:wifi:connected:aterm-658250-g\neth0:ethernet:unavailable:", IP_WLAN, "wifi"),
+    ("wlan0:wifi:connected:home-wifi\neth0:ethernet:unavailable:", IP_WLAN, "wifi"),
     # WiFi と有線の両方 → WiFi 優先
-    ("eth0:ethernet:connected:Wired connection 1\nwlan0:wifi:connected:aterm-658250-g",
+    ("eth0:ethernet:connected:Wired connection 1\nwlan0:wifi:connected:home-wifi",
      IP_WLAN + "\n" + IP_ETH, "wifi"),
     # 有線のみ（IPv4 あり）
     ("wlan0:wifi:unavailable:\neth0:ethernet:connected:Wired connection 1", IP_ETH, "ethernet"),

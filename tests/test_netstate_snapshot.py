@@ -9,11 +9,11 @@ def test_snapshot_lines(monkeypatch):
         ("nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device"): "wlan0:wifi:disconnected:\neth0:ethernet:unavailable:",
         ("ip", "-4", "-o", "addr", "show", "scope", "global"): "",
         ("nmcli", "-t", "-f", "TYPE,NAME", "connection", "show"):
-            "802-11-wireless:aterm-658250-g\n802-11-wireless:setup-hotspot\n802-3-ethernet:Wired connection 1",
+            "802-11-wireless:home-wifi\n802-11-wireless:setup-hotspot\n802-3-ethernet:Wired connection 1",
         ("nmcli", "-t", "-f", "SSID,SIGNAL,CHAN", "device", "wifi", "list", "--rescan", "no"):
-            "aterm-658250-g:72:6\n:40:11\nBuffalo-G-52B8:30:1",
+            "home-wifi:72:6\n:40:11\nBuffalo-G-52B8:30:1",
         ("journalctl", "-u", "NetworkManager", "-n", "8", "--no-pager", "-o", "cat"):
-            "device (wlan0): Activation: failed for connection 'aterm-658250-g'",
+            "device (wlan0): Activation: failed for connection 'home-wifi'",
     }
     monkeypatch.setattr(netstate, "_cmd", lambda args, timeout=8: outputs.get(tuple(args), ""))
     monkeypatch.setattr(netstate.os.path, "exists", lambda p: p == "/sys/class/net/wlan0")
@@ -24,8 +24,8 @@ def test_snapshot_lines(monkeypatch):
     assert "WiFi 部品(wlan0): あり down / WiFi の電源: enabled / LANケーブル: なし / 省電力: off" in text
     assert "装置: wlan0:wifi:disconnected:" in text
     assert "IPv4: なし" in text
-    assert "登録済み WiFi: aterm-658250-g, setup-hotspot" in text
-    assert "見えている WiFi（SSID:電波%:ch）: aterm-658250-g:72:6, Buffalo-G-52B8:30:1" in text   # 名前なしは除く
+    assert "登録済み WiFi: home-wifi, setup-hotspot" in text
+    assert "見えている WiFi（SSID:電波%:ch）: home-wifi:72:6, Buffalo-G-52B8:30:1" in text   # 名前なしは除く
     assert "NetworkManager: device (wlan0): Activation: failed" in text
 
 
