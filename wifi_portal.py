@@ -205,12 +205,12 @@ HTML = """<!DOCTYPE html>
   <h3>📋 今日の天気の表の形</h3>
   <select id="layout">
     <option value="fixed">今まで（朝6時〜翌朝9時。今の時間帯の列を観測で置き換え）</option>
-    <option value="insert">今を割り込ませる（6〜24時は朝6時から、0〜6時は前日18時から。今の時間帯の右に「今」）</option>
+    <option value="insert">今を割り込ませる（5〜24時は朝6時から、0〜5時は前日18時から。今の時間帯の右に「今」）</option>
     <option value="now">今から並べる（今・今の時間帯の残り・その先）</option>
   </select>
   <select id="day-start">
-    <option value="6">朝 6 時に今日の表に切り替える（初期値）</option>
-    <option value="5">朝 5 時に今日の表に切り替える（夜勤の現場：5 時に今夜の天気が見える。5 時台は「今」の列なし）</option>
+    <option value="5">朝 5 時に今日の表に切り替える（初期値。5 時に今夜の天気が見える。5 時台は「今」の列なし）</option>
+    <option value="6">朝 6 時に今日の表に切り替える（以前の動き。5 時台も「今」の列あり）</option>
   </select>
   <button id="layout-btn" onclick="saveLayout()">表の形を保存（表示プログラムを再起動）</button>
   <p id="layout-msg" class="msg"></p>
@@ -1100,7 +1100,7 @@ def status():
         "admin": bool(session.get("admin")),
         "airport": cfg.get("airport", "centrair"),
         "table_layout": cfg.get("table_layout", "fixed"),
-        "day_start_hour": cfg.get("day_start_hour", 6),
+        "day_start_hour": cfg.get("day_start_hour", 5),
         "now_view": _now_view(cfg),
         "hostname": _hostname(),
     }))
@@ -1410,7 +1410,7 @@ def save_layout():
     if layout not in ("fixed", "insert", "now"):
         return "表の形が正しくありません", 400
     try:
-        day_start = int(data.get("day_start_hour", 6))
+        day_start = int(data.get("day_start_hour", 5))
     except (TypeError, ValueError):
         day_start = -1
     if day_start not in (5, 6):

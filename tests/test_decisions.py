@@ -350,4 +350,4 @@ def test_day_start_hour_5_switches_table_at_5am():
         assert utils.get_target_datetimes(at(6, 0), layout, day_start=6)[0] == at(6)
     cols = utils.get_target_datetimes(at(5, 10), "fixed", day_start=5)
     assert at(21) in cols and _d.datetime(2026, 12, 6, 3, tzinfo=JST) in cols   # 今夜の 21 時・明け方 3 時が入る
-    assert utils.get_target_datetimes(at(5), "fixed", day_start=7)[0] < at(0)   # 5・6 以外は 6 とみなす
+    assert utils.get_target_datetimes(at(5, 10), "fixed", day_start=7)[0] == at(6)   # 5・6 以外は標準（5）とみなす
