@@ -129,6 +129,11 @@ bash ~/raspi-weather-lite/update.sh
    ```bash
    echo '<家の WiFi の SSID>' > ~/raspi-weather-lite/auto_update_ssids.txt
    ```
+   **有線 LAN の家（WiFi の名前が無い）**は、家につないだ状態で次を **1 回**実行する。今の WiFi の名前と、ルーターの MAC アドレス（`gw:aa:bb:cc:dd:ee:ff`）を、同じファイルに書き足す（2 回実行しても重ねて書かない）
+   ```bash
+   bash ~/raspi-weather-lite/auto_update.sh --add-here
+   ```
+   ルーターの MAC は家ごとに違うので、現場のネットワークでは一致せず、更新しない
 3. 家の WiFi につながった状態で再起動する（SSH は切れるので 2〜3 分待ってつなぎ直す）
    ```bash
    sudo reboot
@@ -144,7 +149,7 @@ bash ~/raspi-weather-lite/update.sh
 | 項目 | 内容 |
 |---|---|
 | いつ | 電源を入れた／再起動した直後の 1 回だけ（表示プログラムの異常終了からの再起動では行わない） |
-| どこで | 書いた SSID につながっているときだけ。空港など別の WiFi では何もしない（WiFi が無いときは最大 60 秒待ってから表示） |
+| どこで | 書いた SSID、または書いたルーターの MAC（`gw:…`）のネットワークにつながっているときだけ。空港など別の WiFi では何もしない（WiFi が無いときは最大 60 秒待ってから表示） |
 | 再起動 | 1 回で済む。更新が終わるとそのまま新しい版で表示を始める（`config.txt` の変更など再起動が要るものは次の再起動から） |
 | 時間 | 更新の分、天気画面が出るまで 1〜2 分ほど長くかかる（例：115（Pi Zero W）で約 45 秒 → 約 133 秒）。その間は「WiFi の接続を確認しています」→「最新の版に更新しています」の画面（経過秒数つき）。更新と表示を同時に動かさない（2026-10-25 に一度同時にしたら、表示中に設定が既定に戻って見えたため） |
 | 失敗したとき | ネット不調・10 分たっても終わらない等は、今の版のまま表示を始める。ログに「失敗（今の版で表示を続ける）」。次の再起動か手動の `bash update.sh` で最新に |
@@ -330,7 +335,7 @@ Raspberry Pi 4B の 2 つの HDMI に、**左＝天気サイネージ・右＝�
 1. デスクトップを **X11** にしておく（現場サイネージは X11 で動いている。`sudo raspi-config` →「Advanced Options」→「Wayland」→「X11」）
 2. `git clone https://github.com/redeye147/raspi-weather-lite.git ~/raspi-weather-lite && cd ~/raspi-weather-lite && bash setup.sh`
    - 置き場所とユーザーは決め打ちしない（`install_lib.sh`：リポジトリの場所・持ち主から決める）。サービスファイルの中の `/home/pi/raspi-weather-lite` も、入れるときに今の場所へ置き換える
-3. 家の WiFi で起動したときに自動で更新するなら、`auto_update_ssids.txt` に家の WiFi の名前を書く（Pi Zero と同じ）
+3. 家の WiFi・有線 LAN で起動したときに自動で更新するなら、家につないだ状態で `bash ~/raspi-weather-lite/auto_update.sh --add-here` を 1 回実行する（`auto_update_ssids.txt` に、家の WiFi の名前とルーターの MAC が書かれる。手で SSID を書いてもよい）
 4. 再起動 → 左に天気サイネージ、右に現場サイネージ
 
 **設定**（`config.json`。書かなければ、画面が 2 つなら 1 つ目に出す）
@@ -1363,6 +1368,18 @@ sudo crontab -e
 | 描画モード（`[display]`・`[fb0]`）・Python のエラー | journal | `journalctl -u main01 -b` |
 
 ## トラブルシューティング
+
+### 再起動したら天気画面が出ない（`main01` が `status=203/EXEC` で失敗する）
+
+```bash
+systemctl status main01 --no-pager | head -8      # Active: failed … code=exited, status=203/EXEC
+ls -l ~/raspi-weather-lite/start.sh               # -rw-r--r--（実行権なし）なら、これが原因
+```
+
+`start.sh` に実行権が無いと、サービスが `start.sh` を実行できず、起動に失敗する（2026-11-23：更新で `git` がファイルを入れ替えたときに実行権が外れ、動いていたあいだは気づかず、次の再起動で止まった）。
+
+- **直し方**：`chmod +x ~/raspi-weather-lite/start.sh && sudo systemctl reset-failed main01 && sudo systemctl restart main01`
+- **再発防止（2026-11-23 以降の版）**：`main01.service` は `ExecStart=/bin/bash …/start.sh`（実行権に頼らない）。git の記録でも `start.sh`・`update.sh` に実行権を付けてある。**古い版の `main01.service` が入ったままの Pi では、`bash update.sh` を 1 回実行すると、新しいサービスファイルに入れ替わる**
 
 ### 天気画面の上でカーソルが点滅する
 
