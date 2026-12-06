@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="150" height="90" viewBox="0 0 150 90">
-<!-- 雨が一時（2026-12-06）：開きかけの傘（8 割）＋しずく 3 つ。1 時間 1 mm 未満だが、空港の予報（TAF）の「一時」が並の雨のとき。今日の天気の表だけで使う -->
+<!-- 雨が一時（2026-12-06）：開きかけの傘だけ（しずく・雲なし。中央。高さは 2020 の閉じた傘と同じ）。1 時間 1 mm 未満だが、空港の予報（TAF）の「一時」が並の雨のとき。今日の天気の表だけで使う -->
 <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="-46" x2="46" y1="0" y2="0"><stop offset="0" stop-color="#02ACEC"/><stop offset="1" stop-color="#1385FD"/></linearGradient></defs>
-<g transform="translate(76 9) scale(0.8)">
+<g transform="translate(75 0)">
 <path d="M0 50 V64" stroke="#0A9AF3" stroke-width="6.5" fill="none"/>
 <path d="M0 63 V79 a6.5 6.5 0 0 1 -13 0 v-2" stroke="#0964B7" stroke-width="6.5" fill="none" stroke-linecap="round"/>
 <path d="M0 6 C9 14 17 34 18 54 L11 49 L4 56 L0 50 L-4 56 L-11 49 L-18 54 C-17 34 -9 14 0 6z" fill="url(#g)"/>
 <path d="M0 8 L-5 55 M0 8 L5 55" stroke="#0A6FD0" stroke-width="1.4" opacity=".55" fill="none"/>
 <circle cx="0" cy="4.5" r="3.2" fill="#0B98F4"/>
 </g>
-<path transform="translate(115 28) scale(1.4)" d="M0 -6 C2 -2 4 0 4 2.5 a4 4 0 0 1 -8 0 C-4 0 -2 -2 0 -6z" fill="#0F7BDB"/><path transform="translate(129 46) scale(1.25)" d="M0 -6 C2 -2 4 0 4 2.5 a4 4 0 0 1 -8 0 C-4 0 -2 -2 0 -6z" fill="#0F7BDB"/><path transform="translate(113 64) scale(1.1)" d="M0 -6 C2 -2 4 0 4 2.5 a4 4 0 0 1 -8 0 C-4 0 -2 -2 0 -6z" fill="#0F7BDB"/>
 </svg>

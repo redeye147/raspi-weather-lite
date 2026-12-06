@@ -19,7 +19,7 @@ def display():
 @pytest.mark.parametrize("code, kind, n", [
     ("100", "sun", 12), ("101", "sunpart", 12), ("102", "sunpart", 12), ("104", "sunpart", 12),
     ("700", "stars", 36), ("701", "stars", 24),
-    ("300", "rain", 12), ("302", "rain", 12), ("306", "heavyrain", 12), ("2020", "drops", 12), ("2021", "drops", 12),
+    ("300", "rain", 12), ("302", "rain", 12), ("306", "heavyrain", 12), ("2020", "drops", 12),
     ("400", "snow", 12), ("405", "heavysnow", 12),
 ])
 def test_frames_for_animated_icons(code, kind, n):
@@ -29,7 +29,7 @@ def test_frames_for_animated_icons(code, kind, n):
     assert pygame.image.tobytes(frames[0], "RGBA") != pygame.image.tobytes(frames[1], "RGBA")
 
 
-@pytest.mark.parametrize("code", ["200", "350", "1000", "1000A", "999", "209"])
+@pytest.mark.parametrize("code", ["200", "2021", "350", "1000", "1000A", "999", "209"])
 def test_other_icons_stay_still(code):
     """曇り・雷・高温の晴れなどは動かさない"""
     assert anim_icons.frames_for(code, 147, 71) is None
