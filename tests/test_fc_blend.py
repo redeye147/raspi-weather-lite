@@ -107,3 +107,24 @@ def test_rain_level():
     assert [rl(mm) for mm in (0.0, 0.9, 1.0, 4.9, 5.0, 9.9, 10.0)] == [0, 0, 1, 1, 2, 2, 3]
     assert [rl(mm, "400") for mm in (0.5, 1.0, 2.9, 3.0)] == [0, 1, 1, 3]
     assert rl(None) == 0
+
+
+def test_taf_only_light_rain_with_dry_model_is_2022():
+    """2026-12-06 の 7 日朝：予報サービスは晴れ・0.0 mm、TAF の本文だけが弱いにわか雨 → 雲＋小さい閉じた傘（2022）"""
+    t = taf.parse_taf("TAF RJGG 060505Z 0606/0712 35006KT 4000 BR FEW005 BKN015 BECMG 0607/0609 8000 -SHRA "
+                      "TEMPO 0610/0615 4000 SHRA BR FEW002 BKN005 TEMPO 0615/0618 4000 -SHRA BR FEW004 BKN008 "
+                      "BECMG 0700/0703 12010KT", datetime.datetime(2026, 12, 6, 6, tzinfo=UTC))
+    def s(h, code, pop):
+        d = slot(h, code=code, pop=pop)
+        d["datetime"] = datetime.datetime(2026, 12, 7, h, tzinfo=JST)
+        return d
+    out = fc_blend.blend([s(3, "202", "0.2mm"), s(6, "100", "0.0mm"), s(9, "200", "0.0mm"), s(12, "200", "0.5mm"),
+                          s(15, "202", "0.0mm")], taf=t)
+    assert [o["code"] for o in out] == ["2020", "2022", "2022", "2020", "2020"]
+    # 量が 0.1 mm 以上なら小雨、予報サービスに雨（霧雨）があれば 0.0 mm でも小雨のまま
+
+
+def test_2022_kept_or_upgraded_in_current_column():
+    si = fc_blend.strength_icon
+    assert si("2022", 0.0) == "2022"
+    assert si("2022", 0.3) == "2020" and si("2022", 3.0) == "300"

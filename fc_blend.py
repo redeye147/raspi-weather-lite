@@ -23,7 +23,7 @@ SNOW_TEMP = 1              # 気温がこれ以下なら雨ではなく雪のア
 HEAVY_MM = 30.0            # これ以上なら大雨（大雪）のアイコン
 
 # アイコンの「悪さ」：大きいほど悪い。悪い方にだけ直す
-_RANK = {"350": 9, "405": 8, "306": 8, "400": 7, "302": 7, "300": 6, "202": 5, "2020": 5, "2021": 5.5, "204": 5,
+_RANK = {"350": 9, "405": 8, "306": 8, "400": 7, "302": 7, "300": 6, "202": 5, "2020": 5, "2021": 5.5, "2022": 4.5, "204": 5,
          "102": 4, "104": 4, "209": 3}
 _DEFINITE_PRECIP = {"300", "302", "306", "400", "405"}   # 降水短時間予報で雨なしなら曇りに戻すアイコン
 
@@ -110,11 +110,14 @@ def apply_rainfc(item, hours):
 #   雪: 0.1〜0.9 小雪（204）/ 1〜2.9 雪（400）/ 3〜 大雪（405）（量はとけた水の量。1 mm でおよそ 1 cm の雪）
 # 空港の予報官（TAF）や実況（METAR）が並の雨（RA）・強い雨（+RA）なら、その強さより弱くはしない。
 # ただし量が 1 mm 未満で、TAF の「一時」だけが並の雨なら、開きかけの傘（2021）にする（ふだんの傘と見分ける）。
+# 予報サービスは雨なしで 0.0 mm、TAF だけが弱い雨なら、雲＋小さい閉じた傘（2022。雨の可能性だけ）。
 # 雷（350）・霧などはそのまま。
 RAIN_STEPS = (1.0, 10.0)
 SNOW_STEPS = (1.0, 3.0)
-_RAIN_CODES = {"102", "202", "2020", "2021", "300", "302", "306"}
+_RAIN_CODES = {"102", "202", "2020", "2021", "2022", "300", "302", "306"}
 TEMPO_RAIN = "2021"         # 開きかけの傘：1 mm 未満だが、TAF の「一時」が並の雨（2026-12-06）
+TAF_ONLY_RAIN = "2022"      # 雲＋小さい閉じた傘：予報サービスは雨なしで 0.0 mm、TAF だけが弱い雨（2026-12-06）
+DRY_MM = 0.05               # これ未満は「0.0 mm」
 _SNOW_CODES = {"104", "204", "400", "405"}
 _LEVEL_CODES = {False: ("2020", "300", "306"), True: ("204", "400", "405")}
 _PRECIP_KEYS = ("RA", "SN", "SG", "PL", "GR", "GS")
@@ -160,6 +163,8 @@ def strength_icon(code, mm, wx=None, tempo=None):
         return code
     base = max(mm_level(mm, snow), wx_level(wx))
     t = wx_level(tempo)
+    if code == TAF_ONLY_RAIN and mm < DRY_MM and base == 0 and t == 0:
+        return code                                       # （今の列のレーダーだけの直しでも、雨が無ければ残す）
     if not snow and base == 0 and (t == 1 or (t == 0 and code == TEMPO_RAIN)):
         return TEMPO_RAIN                                 # （TEMPO_RAIN を作り直すとき＝今の列のレーダーだけの直しでも残す）
     level = max(base, t)
@@ -191,6 +196,7 @@ def blend(hourly, taf=None, rain_hours=None):
     out = []
     for item in hourly:
         dt = item.get("datetime")
+        model_code = str(item.get("code"))
         wx, tempo = [], []
         if taf is not None and isinstance(dt, datetime.datetime):
             s = taf_mod.slot_summary(taf, dt)
@@ -199,5 +205,12 @@ def blend(hourly, taf=None, rain_hours=None):
                 wx, tempo = s["wx"], s["tempo_wx"]
         if rain_hours:
             item = apply_rainfc(item, rain_hours) or item
-        out.append(apply_strength(item, wx, tempo))
+        item = apply_strength(item, wx, tempo)
+        # 予報サービスは雨なし（晴れ・曇り）で 0.0 mm なのに、TAF の弱い雨（ふだん・一時）だけで小雨になった列は、
+        # 雲＋小さい閉じた傘に（2026-12-06 の 7 日朝：TAF の「弱いにわか雨」に「雨がやむ」が無く、晴れの予報でも小雨が続いた）
+        mm = precip_mm(item)
+        if (item.get("code") == _LEVEL_CODES[False][0] and mm is not None and mm < DRY_MM
+                and model_code not in _RAIN_CODES and model_code not in _SNOW_CODES and model_code != "350"):
+            item = dict(item, code=TAF_ONLY_RAIN)
+        out.append(item)
     return out
