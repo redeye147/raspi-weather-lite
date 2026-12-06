@@ -90,7 +90,7 @@ def test_insert_fills_past_columns_with_observations():
     }
     cols = table_cols.build_insert(hourly, now, observed=observed)
     c06, c09, c12 = cols[0], cols[1], cols[2]
-    assert c06["code"] == "302" and c06["temp"] == "16℃" and c06["wind_val"] == 6 and c06["wind_dir"] == 10
+    assert c06["code"] == "300" and c06["temp"] == "16℃" and c06["wind_val"] == 6 and c06["wind_dir"] == 10
     assert c06["pop"] == "7.5mm" and c06["past_observed"]
     assert c09["code"] == "100" and not c09.get("past_observed")        # 観測の記録が無い列は予報のまま
     assert c12["code"] == "100" and not c12.get("past_observed")        # 今の時間帯の列は予報のまま
@@ -133,3 +133,17 @@ def test_mark_now_labels_current_slot_in_fixed_layout():
     assert len(cur) == 1 and cur[0]["hour"] == "今 18:28" and cur[0]["slot_hour"] == "18"
     assert cols[4]["hour"] == "18" and len(out) == 10                  # 元の列は変えない・列の数も同じ
     assert table_cols.mark_now(cols, _d.datetime(2026, 11, 14, 18, 0, tzinfo=JST)) == cols   # 表の外なら何もしない
+
+
+def test_past_column_rain_strength_by_radar():
+    """過ぎた列も、雨の強さは量で（2026-12-06：15 mm の雨が軽い 302 の絵になっていた）"""
+    import datetime as _dt
+    from table_cols import fill_with_observed
+    from utils import JST as _JST
+    start = _dt.datetime(2026, 12, 6, 9, tzinfo=_JST)
+    obs = {(start + _dt.timedelta(hours=h)).strftime("%Y-%m-%d %H:%M"): {"code": "302", "radar_mmh": mm}
+           for h, mm in enumerate((15.0, 8.0, 2.0))}
+    item = {"datetime": start, "code": "300", "pop": "3.0mm"}
+    assert fill_with_observed(item, obs)["code"] == "306"
+    obs = {k: dict(v, radar_mmh=0.3) for k, v in obs.items()}
+    assert fill_with_observed(item, obs)["code"] == "2020"

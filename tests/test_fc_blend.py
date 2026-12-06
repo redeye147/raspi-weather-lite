@@ -77,14 +77,20 @@ def test_strength_icon_taf_floor():
     """TAF・実況が並の雨・強い雨なら、量が少なくてもそれより弱くしない（「一時」も含む）"""
     si = fc_blend.strength_icon
     assert si("300", 0.1, ["-SHRA"]) == "2020"
-    assert si("300", 0.1, ["-SHRA", "SHRA"]) == "300"
+    assert si("300", 0.1, ["-SHRA", "SHRA"]) == "300"            # ふだんが並の雨 → 傘
+    assert si("300", 0.1, ["-SHRA"], ["SHRA"]) == "2021"         # 「一時」だけ並の雨 → 小さい傘
+    assert si("300", 2.0, ["-SHRA"], ["SHRA"]) == "300"          # 1 mm 以上なら量のとおり
+    assert si("300", 0.1, [], ["+SHRA"]) == "306"                # 「一時」の強い雨は強い雨のまま
+    assert si("400", 0.2, [], ["SN"]) == "400"                   # 雪に小さい傘は無い
+    assert si("2021", 0.1) == "2021"                             # 今の列でレーダーだけで直しても残す
+    assert si("2021", 1.5) == "300"
     assert si("300", 0.0, ["+RA"]) == "306"
     assert si("400", 0.2, ["SN"]) == "400"
     assert si("300", 0.1, ["VCSH", "BR", "DZ"]) == "2020"
 
 
 def test_blend_tempo_shra_keeps_umbrella():
-    """2026-12-06 の RJGG：ふだん弱いにわか雨・19〜24 時に一時並のにわか雨。21 時の列（0.1 mm）は傘、0 時（0.3 mm）は小雨"""
+    """2026-12-06 の RJGG：ふだん弱いにわか雨・19〜24 時に一時並のにわか雨。21 時の列（0.1 mm）は小さい傘、0 時（0.3 mm）は小雨"""
     t = taf.parse_taf("TAF RJGG 060505Z 0606/0712 35006KT 4000 BR FEW005 BKN015 BECMG 0607/0609 8000 -SHRA "
                       "TEMPO 0610/0615 4000 SHRA BR FEW002 BKN005 TEMPO 0615/0618 4000 -SHRA BR FEW004 BKN008 "
                       "BECMG 0700/0703 12010KT", datetime.datetime(2026, 12, 6, 6, tzinfo=UTC))
@@ -93,7 +99,7 @@ def test_blend_tempo_shra_keeps_umbrella():
         d["datetime"] = datetime.datetime(2026, 12, day, h, tzinfo=JST)
         return d
     out = fc_blend.blend([s(6, 18, "3.0mm"), s(6, 21, "0.1mm"), s(7, 0, "0.3mm"), s(7, 3, "0.1mm"), s(7, 6, "0.0mm")], taf=t)
-    assert [o["code"] for o in out] == ["300", "300", "2020", "2020", "2020"]
+    assert [o["code"] for o in out] == ["300", "2021", "2020", "2020", "2020"]
 
 
 def test_rain_level():

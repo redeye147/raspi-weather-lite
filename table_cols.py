@@ -60,7 +60,9 @@ def fill_with_observed(item, observed):
     radar = [r["radar_mmh"] for r in rows if r.get("radar_mmh") is not None]
     if radar:
         out["pop"] = f"{max(radar):.1f}mm"
-    return out
+    # 雨・雪の強さは量で（2026-12-06。観測の天気だけだと、15 mm の雨でも軽い「雨時々止む」の絵になっていた）
+    from fc_blend import apply_strength
+    return apply_strength(out)
 
 
 def build_insert(hourly, now, observe=None, observed=None):

@@ -19,7 +19,7 @@ def display():
 @pytest.mark.parametrize("code, kind, n", [
     ("100", "sun", 12), ("101", "sunpart", 12), ("102", "sunpart", 12), ("104", "sunpart", 12),
     ("700", "stars", 36), ("701", "stars", 24),
-    ("300", "rain", 12), ("302", "rain", 12), ("306", "heavyrain", 12), ("2020", "drops", 12),
+    ("300", "rain", 12), ("302", "rain", 12), ("306", "heavyrain", 12), ("2020", "drops", 12), ("2021", "drops", 12),
     ("400", "snow", 12), ("405", "heavysnow", 12),
 ])
 def test_frames_for_animated_icons(code, kind, n):
