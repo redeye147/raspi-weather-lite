@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="150" height="90" viewBox="0 0 150 90">
+<!-- 小雨（1 時間 0.1〜0.9 mm）：閉じた傘＋しずく（2026-12-06）。雲は 200.png。今日の天気の表だけで使う（1 週間の天気の 202 はそのまま） -->
+<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="66" x2="158" y1="0" y2="0"><stop offset="0" stop-color="#02ACEC"/><stop offset="1" stop-color="#1385FD"/></linearGradient></defs>
+<path d="M112 66 V79 a6.5 6.5 0 0 1 -13 0 v-2" stroke="#0964B7" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+<path d="M112 3 C116 15 123 40 121 60 L115 68 L109 68 L103 60 C101 40 108 15 112 3z" fill="url(#g)"/>
+<rect x="102" y="39" width="20" height="6" rx="2.5" fill="#0964B7"/>
+<circle cx="112" cy="3.5" r="3.3" fill="#0B98F4"/>
+<path transform="translate(136 22) scale(1.4)" d="M0 -6 C2 -2 4 0 4 2.5 a4 4 0 0 1 -8 0 C-4 0 -2 -2 0 -6z" fill="#0F7BDB"/><path transform="translate(143 44) scale(1.2)" d="M0 -6 C2 -2 4 0 4 2.5 a4 4 0 0 1 -8 0 C-4 0 -2 -2 0 -6z" fill="#0F7BDB"/><path transform="translate(133 64) scale(1.05)" d="M0 -6 C2 -2 4 0 4 2.5 a4 4 0 0 1 -8 0 C-4 0 -2 -2 0 -6z" fill="#0F7BDB"/>
+<image x="-30" y="0" width="150" height="90" href="../200.png" xlink:href="../200.png"/>
+</svg>

@@ -89,7 +89,7 @@ def test_current_rain_is_now_not_forecast_max():
 
 
 @pytest.mark.parametrize("raw, radar, code", [
-    ("RJGG 240100Z 33012KT 9999 -RA OVC020 19/10 Q1015", 0.3, "202"),     # 弱い雨・0.3 mm → 小雨
+    ("RJGG 240100Z 33012KT 9999 -RA OVC020 19/10 Q1015", 0.3, "2020"),    # 弱い雨・0.3 mm → 小雨
     ("RJGG 240100Z 33012KT 9999 -RA OVC020 19/10 Q1015", 4.0, "300"),     # 弱い雨でも 4 mm なら傘
     ("RJGG 240100Z 33012KT 9999 SHRA BKN020 19/10 Q1015", 0.3, "300"),    # 並のにわか雨は少なくとも傘
     ("RJGG 240100Z 33012KT 9999 -RA OVC020 19/10 Q1015", 12.0, "306"),    # 10 mm 以上 → 強い雨

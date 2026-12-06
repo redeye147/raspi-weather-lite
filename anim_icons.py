@@ -30,6 +30,7 @@ KINDS = {
     "700": "stars", "701": "stars",
     "202": "rain", "300": "rain", "302": "rain",
     "306": "heavyrain",
+    "2020": "drops",
     "400": "snow",
     "405": "heavysnow",
 }
@@ -136,6 +137,32 @@ def _rain_frames(code, w, h, heavy):
     return frames
 
 
+# 小雨（2020：閉じた傘＋しずく）：しずくのない下絵（2020N）に、3 つのしずくをゆっくり落とす（2026-12-06）
+# （ほかの雨と同じ線を落とすと、絵のしずくと二重になるため）。位置は 150×90 の絵の中の割合
+DROP_COLOR = (15, 123, 219)
+DROPS = [(136 / 150, 0.0, 1.4), (143 / 150, 0.35, 1.2), (133 / 150, 0.7, 1.05)]   # x・落ち始めのずれ・大きさ
+
+
+def _teardrop(surf, x, y, r):
+    """しずく（下が丸く、上がとがる）。r は丸の半径"""
+    pygame.draw.circle(surf, DROP_COLOR, (round(x), round(y)), max(1, round(r)))
+    pygame.draw.polygon(surf, DROP_COLOR, [(x - r * 0.95, y - r * 0.3), (x + r * 0.95, y - r * 0.3), (x, y - r * 2.4)])
+
+
+def _drop_frames(code, w, h):
+    base = _scaled(f"{code}N", w, h)
+    n = max(1, round(WEATHER_PERIOD_S * FPS))
+    unit = h / 90
+    frames = []
+    for k in range(n):
+        f = base.copy()
+        for fx, ph, sc in DROPS:
+            q = (ph + k / n) % 1.0
+            _teardrop(f, fx * w, (0.12 + q * 0.8) * h, 4 * sc * unit)
+        frames.append(f)
+    return frames
+
+
 def _snow_frames(code, w, h, heavy):
     base = _scaled(code, w, h)
     n = max(1, round(WEATHER_PERIOD_S * FPS))
@@ -207,6 +234,8 @@ def frames_for(icon_code, w, h):
                 frames = _sunpart_frames(str(icon_code), w, h)
             elif kind == "stars":
                 frames = _star_frames(icon_code, w, h)
+            elif kind == "drops":
+                frames = _drop_frames(icon_code, w, h)
             elif kind in ("rain", "heavyrain"):
                 frames = _rain_frames(icon_code, w, h, kind == "heavyrain")
             else:
