@@ -1,5 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="150" height="90" viewBox="0 0 150 90">
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="90" viewBox="0 0 150 90">
 <!-- 2021 のしずくなし（今の列で、しずくを落とす動きの下絵） -->
-<image x="18" y="18" width="90" height="54" href="../300.png" xlink:href="../300.png"/>
+<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="-46" x2="46" y1="0" y2="0"><stop offset="0" stop-color="#02ACEC"/><stop offset="1" stop-color="#1385FD"/></linearGradient></defs>
+<g transform="translate(76 9) scale(0.8)">
+<path d="M0 50 V64" stroke="#0A9AF3" stroke-width="6.5" fill="none"/>
+<path d="M0 63 V79 a6.5 6.5 0 0 1 -13 0 v-2" stroke="#0964B7" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+<path d="M0 6 C9 14 17 34 18 54 L11 49 L4 56 L0 50 L-4 56 L-11 49 L-18 54 C-17 34 -9 14 0 6z" fill="url(#g)"/>
+<path d="M0 8 L-5 55 M0 8 L5 55" stroke="#0A6FD0" stroke-width="1.4" opacity=".55" fill="none"/>
+<circle cx="0" cy="4.5" r="3.2" fill="#0B98F4"/>
+</g>
 
 </svg>
