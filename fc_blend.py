@@ -8,6 +8,7 @@ fc_blend.py
   2. 降水短時間予報（fetch_rainfcst.py）が出ている 6 時間先までの列
        降水量     → 降水短時間予報の 1 時間ごとの雨のいちばん多い値（予報の無い時間は今までの値）
        天気       → 雨が出ていれば雨（雪）のアイコンに。3 時間とも雨なしなら、雨・雪のアイコンを曇りに
+  3. すべての列：雨・雪のアイコンの強さを、降水量で 3 段階に（strength_icon）
 今の時間帯の列は、このあと実況（obs_now.py）でさらに置き換える。
 元の予報（hourly）は変えない（予報の精度の記録 verify.py は元の予報で取る）。
 """
@@ -102,17 +103,93 @@ def apply_rainfc(item, hours):
     return item
 
 
+# ------------------------------------------------------------------ 雨・雪の強さ（2026-12-06）
+# 雨か雪か（曇り・雷か）は天気の種類（予報・TAF・実況）で決め、強さは 1 時間の量（列の「降水量」）で 3 段階に分ける。
+# 以前は天気の種類だけで決めていたので、0.1 mm と 3 mm が同じ傘になったり、10 mm 未満で大雨のアイコンが出たりした。
+#   雨: 0.1〜0.9 小雨（202）/ 1〜9.9 雨（300）/ 10〜 強い雨（306）
+#   雪: 0.1〜0.9 小雪（204）/ 1〜2.9 雪（400）/ 3〜 大雪（405）（量はとけた水の量。1 mm でおよそ 1 cm の雪）
+# 空港の予報官（TAF。「一時」も含む）や実況（METAR）が並の雨（RA）・強い雨（+RA）なら、その強さより弱くはしない。
+# 雷（350）・霧などはそのまま。
+RAIN_STEPS = (1.0, 10.0)
+SNOW_STEPS = (1.0, 3.0)
+_RAIN_CODES = {"102", "202", "300", "302", "306"}
+_SNOW_CODES = {"104", "204", "400", "405"}
+_LEVEL_CODES = {False: ("202", "300", "306"), True: ("204", "400", "405")}
+_PRECIP_KEYS = ("RA", "SN", "SG", "PL", "GR", "GS")
+
+
+def precip_mm(item):
+    """列の降水量（"3.0mm" → 3.0）。無ければ None"""
+    try:
+        return float(str(item.get("pop")).replace("mm", ""))
+    except (TypeError, ValueError):
+        return None
+
+
+def is_snow(code):
+    return str(code) in _SNOW_CODES
+
+
+def mm_level(mm, snow=False):
+    """量の段階 0（小雨・小雪）/ 1（雨・雪）/ 2（強い雨・大雪）"""
+    lo, hi = SNOW_STEPS if snow else RAIN_STEPS
+    return 0 if mm < lo else 1 if mm < hi else 2
+
+
+def wx_level(wx):
+    """TAF・METAR の天気（"-SHRA" など）のいちばん強い段階。弱い（-）・霧雨だけ・降水なしは 0"""
+    level = 0
+    for c in wx or []:
+        if c.startswith("VC") or not any(k in c for k in _PRECIP_KEYS):
+            continue
+        level = max(level, 2 if c.startswith("+") else 0 if c.startswith("-") else 1)
+    return level
+
+
+def strength_icon(code, mm, wx=None):
+    """雨・雪のアイコンを、量（mm/h）と TAF・実況の強さで 3 段階に。雨・雪でなければそのまま"""
+    code = str(code)
+    if code not in _RAIN_CODES and code not in _SNOW_CODES:
+        return code
+    snow = code in _SNOW_CODES
+    if mm is None:
+        return code
+    level = max(mm_level(mm, snow), wx_level(wx))
+    if level == 0 and code in ("102", "104"):
+        return code                                       # 晴れ時々雨（雪）は、量が少なければそのまま
+    return _LEVEL_CODES[snow][level]
+
+
+def rain_level(mm, code=None):
+    """降水量の数字の強調（サイネージ・子機の表で同じ）。0 ふつう / 1 青 / 2 青の太字 / 3 青の太字＋薄い青の背景
+       雨: 〜0.9 / 1〜4.9 / 5〜9.9 / 10〜   雪: 〜0.9 / 1〜2.9 / – / 3〜"""
+    if mm is None or mm < 1.0:
+        return 0
+    if is_snow(code):
+        return 3 if mm >= SNOW_STEPS[1] else 1
+    return 3 if mm >= RAIN_STEPS[1] else 2 if mm >= 5.0 else 1
+
+
+def apply_strength(item, wx=None):
+    code = strength_icon(item.get("code"), precip_mm(item), wx)
+    if code == str(item.get("code")):
+        return item
+    return dict(item, code=code)
+
+
 def blend(hourly, taf=None, rain_hours=None):
     """TAF（taf.parse_taf の結果）と降水短時間予報（{時刻: mm/h}）で直した写し"""
     import taf as taf_mod
     out = []
     for item in hourly:
         dt = item.get("datetime")
+        wx = []
         if taf is not None and isinstance(dt, datetime.datetime):
             s = taf_mod.slot_summary(taf, dt)
             if s is not None:
                 item = apply_taf(item, s)
+                wx = s["wx"] + s["tempo_wx"]
         if rain_hours:
             item = apply_rainfc(item, rain_hours) or item
-        out.append(item)
+        out.append(apply_strength(item, wx))
     return out

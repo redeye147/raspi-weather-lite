@@ -603,6 +603,8 @@ NOW_HTML = """<!DOCTYPE html>
   #now .icon { max-height: 21%; }
   .unit { font-size: 0.55em; }
   .strong { color: #0000ff; font-weight: bold; }
+  .rain1 { color: #0000ff; }
+  .rain3 { background: #d2e6ff; padding: 0 4px; border-radius: 4px; }
   .wind { display: flex; align-items: center; }
   .wind > * + * { margin-left: 1vmin; }
   .arrow { width: 1.2em; height: 1.2em; }
@@ -692,7 +694,7 @@ function card(c, isNow) {
   const pop = c.pop == null ? '--' : c.pop.toFixed(1);
   return dayLine(c, isNow) + '<div class="label">' + esc(c.label) + '</div>' +
     '<img class="icon" src="' + BASE + '/icon/' + esc(c.icon) + '.png" alt="">' +
-    '<div class="row"><span class="' + (c.pop_strong ? 'strong' : '') + '">' + pop + '</span><span class="unit"> mm/h</span></div>' +
+    '<div class="row"><span class="' + (['', 'rain1', 'strong', 'strong rain3'][c.pop_level || 0] || '') + '">' + pop + '</span><span class="unit"> mm/h</span></div>' +
     '<div class="row" style="color:' + c.temp_color + '">' + (c.temp == null ? '--' : c.temp) + '<span class="unit">℃</span></div>' +
     '<div class="row wind"><span style="color:' + c.wind_color + ';' + (c.wind >= 9 ? 'font-weight:bold' : '') + '">' +
     (c.wind == null ? '--' : c.wind) + '<span class="unit"> m/s</span></span>' + arrow(c) + '</div>';

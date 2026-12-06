@@ -23,7 +23,7 @@ def key(h):
 def test_taf_wind_and_weather():
     # 2406/2512 UTC = 24 日 15 時〜26 日 21 時 JST
     t = taf.parse_taf("TAF RJGG 240505Z 2406/2512 33016KT 9999 FEW030 TEMPO 2409/2412 -SHRA", datetime.datetime(2026, 10, 24, 6, tzinfo=UTC))
-    out = fc_blend.blend([slot(12), slot(15, code="101"), slot(18, code="306")], taf=t)
+    out = fc_blend.blend([slot(12), slot(15, code="101"), slot(18, code="306", pop="12.0mm")], taf=t)
     assert out[0]["wind_val"] == 5 and "taf" not in out[0]                 # 予報の期間の前の列はそのまま
     assert out[1]["wind_val"] == 8 and out[1]["wind_dir"] == 330          # 16kt → 8m/s
     assert out[1]["code"] == "101"                                         # 天気の指定なし → そのまま
@@ -58,3 +58,46 @@ def test_thunder_kept_when_no_rain():
     hours = {key(16): 0, key(17): 0, key(18): 0}
     assert fc_blend.blend([slot(15, code="350")], rain_hours=hours)[0]["code"] == "350"
     assert fc_blend.blend([slot(15, code="202")], rain_hours=hours)[0]["code"] == "202"   # 「一時雨」は残す
+
+
+def test_strength_icon_by_amount():
+    """雨・雪の強さは量で 3 段階（2026-12-06）"""
+    si = fc_blend.strength_icon
+    assert [si("300", mm) for mm in (0.0, 0.1, 0.9, 1.0, 9.9, 10.0)] == ["202", "202", "202", "300", "300", "306"]
+    assert si("306", 8.0) == "300"                       # 予報の「強い雨」でも 10 mm 未満は普通の傘
+    assert si("302", 3.0) == "300"                       # 傘＋雲（軽く見える）は使わない
+    assert si("202", 1.2) == "300"                       # 霧雨でも 1 mm 以上は雨
+    assert [si("400", mm) for mm in (0.3, 1.0, 2.9, 3.0)] == ["204", "400", "400", "405"]
+    assert si("350", 0.1) == "350" and si("200", 5.0) == "200"   # 雷・曇りはそのまま
+    assert si("102", 0.2) == "102" and si("102", 2.0) == "300"   # 晴れ時々雨は量が少なければそのまま
+    assert si("300", None) == "300"                      # 量が分からなければそのまま
+
+
+def test_strength_icon_taf_floor():
+    """TAF・実況が並の雨・強い雨なら、量が少なくてもそれより弱くしない（「一時」も含む）"""
+    si = fc_blend.strength_icon
+    assert si("300", 0.1, ["-SHRA"]) == "202"
+    assert si("300", 0.1, ["-SHRA", "SHRA"]) == "300"
+    assert si("300", 0.0, ["+RA"]) == "306"
+    assert si("400", 0.2, ["SN"]) == "400"
+    assert si("300", 0.1, ["VCSH", "BR", "DZ"]) == "202"
+
+
+def test_blend_tempo_shra_keeps_umbrella():
+    """2026-12-06 の RJGG：ふだん弱いにわか雨・19〜24 時に一時並のにわか雨。21 時の列（0.1 mm）は傘、0 時（0.3 mm）は小雨"""
+    t = taf.parse_taf("TAF RJGG 060505Z 0606/0712 35006KT 4000 BR FEW005 BKN015 BECMG 0607/0609 8000 -SHRA "
+                      "TEMPO 0610/0615 4000 SHRA BR FEW002 BKN005 TEMPO 0615/0618 4000 -SHRA BR FEW004 BKN008 "
+                      "BECMG 0700/0703 12010KT", datetime.datetime(2026, 12, 6, 6, tzinfo=UTC))
+    def s(day, h, pop):
+        d = slot(h, code="300", pop=pop)
+        d["datetime"] = datetime.datetime(2026, 12, day, h, tzinfo=JST)
+        return d
+    out = fc_blend.blend([s(6, 18, "3.0mm"), s(6, 21, "0.1mm"), s(7, 0, "0.3mm"), s(7, 3, "0.1mm"), s(7, 6, "0.0mm")], taf=t)
+    assert [o["code"] for o in out] == ["300", "300", "202", "202", "202"]
+
+
+def test_rain_level():
+    rl = fc_blend.rain_level
+    assert [rl(mm) for mm in (0.0, 0.9, 1.0, 4.9, 5.0, 9.9, 10.0)] == [0, 0, 1, 1, 2, 2, 3]
+    assert [rl(mm, "400") for mm in (0.5, 1.0, 2.9, 3.0)] == [0, 1, 1, 3]
+    assert rl(None) == 0

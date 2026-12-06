@@ -15,6 +15,7 @@ import pygame
 import datetime
 import re
 
+import fc_blend
 from config import ICON_DIR
 from utils import (
     JST,
@@ -39,6 +40,7 @@ TIME_DAY_TOP, TIME_DAY_BOTTOM = (255, 225, 140), (255, 251, 236)   # 2026-10 に
 # 2026-10 に 3 段階薄く（(35,50,115)→(95,120,190) は濃すぎ、(70,95,170)→(130,155,215)、(120,145,210)→(185,202,240) もまだ濃い）。薄いので数字は黒
 TIME_NIGHT_TOP, TIME_NIGHT_BOTTOM = (160, 180, 228), (212, 223, 247)
 TIME_NIGHT_TEXT = (0, 0, 0)
+RAIN_STRONG_BG = (210, 230, 255)     # 降水量 10 mm/h 以上（雪は 3 以上）のマスの背景
 # 夜のマス（紺）に日の出・日の入りの印が入るときの色（ふだんの紺・濃い橙では見えないため）
 SUNSET_ON_NIGHT = (25, 25, 110)        # 夜のマスは薄い青なので、ふだんより少し濃い紺
 SUNRISE_TEXT_ON_NIGHT = (150, 55, 0)   # 同じく、ふだんより少し濃い橙
@@ -798,8 +800,13 @@ def draw_weather(
                     v = None
                 if v is not None:
                     # 1 時間あたりの雨の量（列の 3 時間のうち、いちばん多い 1 時間）なので「mm/h」。単位は風速と同じく小さめ
-                    if v >= 3.0:
-                        color, bold = (0, 0, 255), True
+                    # 強さで 4 段階（fc_blend.rain_level）：雨 〜0.9 ふつう / 1〜4.9 青 / 5〜9.9 青の太字 /
+                    # 10〜 青の太字＋薄い青の背景（雪は 1〜2.9 青 / 3〜 背景つき）
+                    level = fc_blend.rain_level(v, item.get("code"))
+                    if level >= 1:
+                        color, bold = (0, 0, 255), level >= 2
+                    if level >= 3:
+                        pygame.draw.rect(screen, RAIN_STRONG_BG, (x + 3, y + 3, col_w - 6, row_heights[row_idx] - 6))
                     val_surf = get_font(base_font_path, 22, bold=bold).render(f"{v:.1f}", True, color)
                     unit_surf = (get_font(base_font_path, 20).render(" mm/h", True, color) if col_w >= 140
                                  else get_font(base_font_path, 15).render("mm/h", True, color))

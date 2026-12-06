@@ -13,6 +13,8 @@ import datetime
 import json
 import os
 
+import fc_blend
+
 NOW_FILE = "/run/raspi-weather/now.json"
 AHEAD_COLS = 4                    # 「今」のあとに出す列の数
 
@@ -84,7 +86,8 @@ def column(item):
         "is_now": bool(item.get("is_now")),
         "icon": _icon(item),
         "pop": None if pop is None else round(pop, 1),
-        "pop_strong": pop is not None and pop >= 3.0,
+        "pop_strong": fc_blend.rain_level(pop, item.get("code")) >= 2,
+        "pop_level": fc_blend.rain_level(pop, item.get("code")),
         "temp": item.get("temp_val"),
         "temp_color": _temp_color(item.get("temp_val")),
         "wind": v,
@@ -209,6 +212,9 @@ def build_card(now, card, daily=None, taf=None, rain_hours=None):
         top = max(winds, key=lambda x: x["wind"]) if winds else None
         codes = [CODE_MAPPING.get(x.get("wmo"), "999") for x in hs if x.get("wmo") is not None]
         code = _worst(codes) if codes else "999"
+        mms = [x.get("rainfc") if x.get("rainfc") is not None else x.get("prec") for x in hs]
+        mms = [m for m in mms if isinstance(m, (int, float))]
+        code = fc_blend.strength_icon(code, max(mms) if mms else None)   # 雨・雪の強さは量で（サイネージと同じ）
         if name in ("夕", "夜") and code.startswith("1") and len(code) == 3:
             code = str(int(code) + 600)                      # 夜は晴れ系を月のアイコンに（サイネージと同じ）
         start = (base + datetime.timedelta(hours=h0)).strftime("%Y-%m-%dT%H")

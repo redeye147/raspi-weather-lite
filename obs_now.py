@@ -9,6 +9,8 @@ obs_now.py
 
 import datetime
 
+import fc_blend
+
 KT_TO_MS = 0.514444
 OBS_MAX_AGE_MIN = 90
 
@@ -52,7 +54,10 @@ def apply_observation(hourly, cur, metar, now_utc=None, rain=None):
         out[cur] = dict(out[cur], pop=f"{rain['now_mmh']:.1f}mm", radar=True)
     obs = metar.get("obs_utc") if metar else None
     if obs is None or (now_utc - obs).total_seconds() > OBS_MAX_AGE_MIN * 60:
-        return out if rain is not None else hourly
+        if rain is None:
+            return hourly
+        out[cur] = fc_blend.apply_strength(out[cur])       # 雨の強さは、レーダーの今の雨で
+        return out
     item = dict(out[cur])
     item["code"] = icon_code_from_metar(metar)
     if metar.get("temp") is not None:
@@ -66,5 +71,6 @@ def apply_observation(hourly, cur, metar, now_utc=None, rain=None):
         # 風向が変動（VRB）：向きが無いので、矢印の代わりに「---」（無風と同じ印）
         item["wind_variable"] = metar.get("wind_dir") is None and ms > 0
     item["observed"] = True                           # 実況で置き換えた列（画面には何も足さない）
-    out[cur] = item
+    # 雨・雪の強さは量（レーダーの今の雨・無ければ予報）で。実況が並の雨（RA）・強い雨（+RA）ならそれより弱くしない
+    out[cur] = fc_blend.apply_strength(item, metar.get("wx_codes"))
     return out

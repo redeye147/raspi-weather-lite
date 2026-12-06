@@ -86,3 +86,15 @@ def test_current_rain_is_now_not_forecast_max():
     out = obs_now.apply_observation(hourly, 0, None, rain={"now_mmh": 3.0, "max_mmh": 40.0})
     assert out[0]["pop"] == "3.0mm" and out[0]["radar"] is True
     assert hourly[0]["pop"] == "1.0mm"                                     # 元の予報は変えない
+
+
+@pytest.mark.parametrize("raw, radar, code", [
+    ("RJGG 240100Z 33012KT 9999 -RA OVC020 19/10 Q1015", 0.3, "202"),     # 弱い雨・0.3 mm → 小雨
+    ("RJGG 240100Z 33012KT 9999 -RA OVC020 19/10 Q1015", 4.0, "300"),     # 弱い雨でも 4 mm なら傘
+    ("RJGG 240100Z 33012KT 9999 SHRA BKN020 19/10 Q1015", 0.3, "300"),    # 並のにわか雨は少なくとも傘
+    ("RJGG 240100Z 33012KT 9999 -RA OVC020 19/10 Q1015", 12.0, "306"),    # 10 mm 以上 → 強い雨
+])
+def test_observed_rain_strength_by_amount(raw, radar, code):
+    """今の列も、雨の強さは量（レーダーの今の雨）で。実況が並の雨ならそれより弱くしない（2026-12-06）"""
+    out = obs_now.apply_observation(_hourly(), 1, metar(raw), NOW, rain={"now_mmh": radar})
+    assert out[1]["code"] == code
