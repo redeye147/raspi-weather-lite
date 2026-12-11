@@ -69,7 +69,7 @@ def test_strength_icon_by_amount():
     assert si("202", 1.2) == "300"                       # 霧雨でも 1 mm 以上は雨
     assert [si("400", mm) for mm in (0.3, 1.0, 2.9, 3.0)] == ["204", "400", "400", "405"]
     assert si("350", 0.1) == "350" and si("200", 5.0) == "200"   # 雷・曇りはそのまま
-    assert si("102", 0.2) == "102" and si("102", 2.0) == "300"   # 晴れ時々雨は量が少なければそのまま
+    assert si("102", 0.2) == "1022" and si("102", 2.0) == "300"  # 晴れ時々雨は量が少なければ太陽＋小さい薄い傘
     assert si("300", None) == "300"                      # 量が分からなければそのまま
 
 
@@ -128,3 +128,16 @@ def test_2022_kept_or_upgraded_in_current_column():
     si = fc_blend.strength_icon
     assert si("2022", 0.0) == "2022"
     assert si("2022", 0.3) == "2020" and si("2022", 3.0) == "300"
+
+
+def test_sunny_tempo_light_rain_is_1022_and_moon_at_night():
+    """晴れの予報に TAF の「一時、弱い雨」→ 今日の表は太陽＋小さい薄い傘（1022）、夜は月（7022）（2026-12-11）"""
+    import weather_draw
+    t = taf.parse_taf("TAF RJGG 060505Z 0606/0712 35006KT 9999 FEW030 TEMPO 0608/0614 -SHRA",
+                      datetime.datetime(2026, 12, 6, 6, tzinfo=UTC))
+    d = slot(18, code="100", pop="0.0mm")
+    d["datetime"] = datetime.datetime(2026, 12, 6, 18, tzinfo=JST)
+    assert fc_blend.blend([d], taf=t)[0]["code"] == "1022"
+    assert fc_blend.strength_icon("1022", 0.0) == "1022" and fc_blend.strength_icon("1022", 1.5) == "300"
+    assert weather_draw.night_icon("1022") == "7022" and weather_draw.night_icon("102") == "702"
+    assert weather_draw.night_icon("1000") is None and weather_draw.night_icon("2022") is None

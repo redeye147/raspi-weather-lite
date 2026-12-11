@@ -26,7 +26,7 @@ FPS = 6
 
 KINDS = {
     "100": "sun",
-    "101": "sunpart", "102": "sunpart", "104": "sunpart",
+    "101": "sunpart", "102": "sunpart", "1022": "sunpart", "104": "sunpart",
     "700": "stars", "701": "stars",
     "202": "rain", "300": "rain", "302": "rain",
     "306": "heavyrain",

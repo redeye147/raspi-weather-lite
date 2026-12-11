@@ -51,6 +51,16 @@ WIND_ARROW_SCALE = 0.72                # 矢印の大きさ（行の高さに対
 _NO_LINE_START = "）」』】、。，．・ぁぃぅぇぉっゃゅょァィゥェォッャュョー"   # 行の先頭に来ないようにする文字（行頭禁則）
 
 
+
+def night_icon(code):
+    """夜の月のアイコンの番号（晴れ系 1xx → 7xx、晴れ一時雨 1022 → 7022）。月にしないアイコンは None"""
+    code = str(code)
+    if code == "1022":
+        return "7022"
+    if code.startswith("1") and len(code) == 3:
+        return str(int(code) + 600)
+    return None
+
 def _wrap_text(text, font, max_width):
     lines, cur = [], ""
     for ch in text:
@@ -777,9 +787,9 @@ def draw_weather(
 
             elif row_idx == 2:
                 icon_code = item["code"]
-                if _is_night_item(item) and icon_code.startswith("1") and len(icon_code) == 3:
-                    # 晴れ系 1xx は夜間に月アイコン 7xx へ
-                    icon_code = str(int(icon_code) + 600)
+                if _is_night_item(item) and night_icon(icon_code):
+                    # 晴れ系 1xx は夜間に月アイコン 7xx へ（晴れ一時雨の 1022 は 7022）
+                    icon_code = night_icon(icon_code)
                 elif icon_code == "100":
                     if (item.get("temp_val") or 0) >= 34:
                         icon_code = "1000A"

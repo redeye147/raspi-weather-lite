@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="150" height="90" viewBox="0 0 150 90">
+<!-- 晴れ一時雨（今日の天気の表だけ。2026-12-11）：太陽（100.png）＋閉じた傘（7 割・薄い色）。1 週間の天気の 102 はそのまま。夜は 7022 -->
+<image x="-30" y="0" width="150" height="90" href="../100.png" xlink:href="../100.png"/>
+<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="66" x2="158" y1="0" y2="0"><stop offset="0" stop-color="#9EDCF5"/><stop offset="1" stop-color="#A9C9F7"/></linearGradient></defs>
+<g transform="translate(112 45) scale(0.7) translate(-112 -45)">
+<path d="M112 66 V79 a6.5 6.5 0 0 1 -13 0 v-2" stroke="#8FB3DA" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+<path d="M112 3 C116 15 123 40 121 60 L115 68 L109 68 L103 60 C101 40 108 15 112 3z" fill="url(#g)"/>
+<rect x="102" y="39" width="20" height="6" rx="2.5" fill="#8FB3DA"/>
+<circle cx="112" cy="3.5" r="3.3" fill="#9ACFF3"/>
+</g>
+</svg>

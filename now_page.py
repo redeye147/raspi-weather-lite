@@ -48,8 +48,8 @@ def _icon(item):
     """天気のアイコンの番号（夜の晴れ系は月、晴れの高温は 1000・1000A。画面と同じ決まり）"""
     import weather_draw
     code = str(item.get("code") or "999")
-    if weather_draw._is_night_item(item) and code.startswith("1") and len(code) == 3:
-        return str(int(code) + 600)
+    if weather_draw._is_night_item(item) and weather_draw.night_icon(code):
+        return weather_draw.night_icon(code)
     if code == "100":
         t = item.get("temp_val") or 0
         if t >= 34:
